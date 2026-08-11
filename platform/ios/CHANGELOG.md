@@ -2,6 +2,10 @@
 
 MapLibre welcomes participation and contributions from everyone. Please read [`MapLibre iOS Developer Guide`](https://maplibre.org/maplibre-native/docs/book/ios/index.html) to get started.
 
+## main
+
+- Add `MLNTileSource.oversampleMissingTiles`, which substitutes a coarser ancestor tile for tiles that are genuinely missing from a sparse tile set (such as an offline `mbtiles://` package) instead of rendering a blank tile.
+
 ## 7.1.0
 
 ### Features
