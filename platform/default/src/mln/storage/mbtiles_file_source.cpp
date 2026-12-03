@@ -5,6 +5,7 @@
 #include <mln/platform/settings.hpp>
 #include <mln/storage/mbtiles_file_source.hpp>
 #include <mln/storage/file_source_request.hpp>
+#include <mln/storage/tile_data_transform.hpp>
 
 #include <rapidjson/document.h>
 #include <rapidjson/rapidjson.h>
@@ -219,10 +220,18 @@ public:
 
         bool rowFound = false;
         for (mapbox::sqlite::Query q(stmt); q.run();) {
-            rowFound = true;
             std::optional<std::string> data = q.get<std::optional<std::string>>(0);
             if (data) {
-                response.data = std::make_shared<std::string>(*data);
+                // The application's transform sees the blob as stored, before it is
+                // decompressed. A tile it does not provide is answered as a missing row is.
+                data = TileDataTransform::apply(std::move(*data));
+                if (!data) {
+                    continue;
+                }
+            }
+            rowFound = true;
+            if (data) {
+                response.data = std::make_shared<std::string>(std::move(*data));
                 response.noContent = false;
                 response.expires = Timestamp::max();
                 response.etag = resource.url;
@@ -234,10 +243,10 @@ public:
         }
 
         if (!rowFound) {
-            // No row for this tile coordinate at all, as opposed to a row with
-            // empty/null tile_data (a legitimately empty tile). Report this as
-            // "not found" so callers can distinguish a sparse gap from a valid
-            // empty tile.
+            // No row for this tile coordinate at all (or none the tile data
+            // transform provided), as opposed to a row with empty/null tile_data
+            // (a legitimately empty tile). Report this as "not found" so callers
+            // can distinguish a sparse gap from a valid empty tile.
             response.error = std::make_unique<Response::Error>(Response::Error::Reason::NotFound);
         }
         req.invoke(&FileSourceRequest::setResponse, response);

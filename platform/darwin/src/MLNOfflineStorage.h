@@ -8,6 +8,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class MLNOfflinePack;
 @protocol MLNOfflineRegion;
 @protocol MLNOfflineStorageDelegate;
+@protocol MLNTileDataTransform;
 
 /**
  Posted by the shared ``MLNOfflineStorage`` object when an ``MLNOfflinePack``
@@ -213,6 +214,25 @@ MLN_EXPORT
  or endpoints.
  */
 @property (nonatomic, weak, nullable) IBOutlet id<MLNOfflineStorageDelegate> delegate;
+
+// MARK: - Transforming Stored Tile Data
+
+/**
+ Passes every tile blob read from an MBTiles file that begins with a prefix
+ through a transform, and uses the blob the transform returns in its place.
+
+ This lets an application store tiles in a form the SDK does not read, such as
+ encrypted tiles. The transform applies to every map of the process and replaces
+ any set earlier. Blobs that do not begin with the prefix never reach it, so one
+ MBTiles file can hold transformed and ordinary tiles.
+
+ @param transform The transform, or `nil` to remove the one in effect. It is
+    retained until it is replaced or removed.
+ @param prefix The bytes a stored blob must begin with. `nil` or empty data
+    matches every blob.
+ */
+- (void)setTileDataTransform:(nullable id<MLNTileDataTransform>)transform
+                   forPrefix:(nullable NSData *)prefix;
 
 // MARK: - Managing the Database of Offline Packs
 
@@ -545,6 +565,31 @@ MLN_EXPORT
 - (NSURL *)offlineStorage:(MLNOfflineStorage *)storage
      URLForResourceOfKind:(MLNResourceKind)kind
                   withURL:(NSURL *)url;
+
+@end
+
+/**
+ The ``MLNTileDataTransform`` protocol defines the method that converts the tile
+ blobs stored in an MBTiles file as they are read, for example to decrypt tiles
+ that are stored encrypted. Set one with
+ ``MLNOfflineStorage/setTileDataTransform:forPrefix:``.
+ */
+@protocol MLNTileDataTransform <NSObject>
+
+/**
+ Returns the blob to use in place of a stored tile blob that begins with the
+ registered prefix.
+
+ This method is called before the blob is decompressed, on the MBTiles file
+ source's thread, one blob at a time. It must not wait on the main thread. An
+ Objective-C exception it raises is logged and read as `nil`.
+
+ @param blob The tile blob as stored.
+ @return The blob to use in its place, which may be compressed, or `nil` when
+    the tile cannot be provided. A tile answered with `nil` is treated as a tile
+    the file does not hold.
+ */
+- (nullable NSData *)transformTileData:(NSData *)blob;
 
 @end
 

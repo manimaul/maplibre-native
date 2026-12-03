@@ -58,6 +58,30 @@ public class FileSource {
   }
 
   /**
+   * This callback allows implementors to convert the tile blobs stored in an MBTiles file as
+   * they are read, for example to decrypt tiles that are stored encrypted.
+   */
+  @Keep
+  public interface TileDataTransformCallback {
+
+    /**
+     * Called for every stored tile blob that begins with the registered prefix, before the blob
+     * is decompressed.
+     * <p>
+     * It is called on the MBTiles file source's thread, one blob at a time, and must not wait on
+     * the main thread. An exception it throws is logged and read as null.
+     * </p>
+     *
+     * @param blob the tile blob as stored
+     * @return the blob to use in its place, which may be compressed, or null when the tile cannot
+     *         be provided. A tile answered with null is treated as a tile the file does not hold.
+     */
+    @Nullable
+    byte[] onTileData(@NonNull byte[] blob);
+
+  }
+
+  /**
    * This callback receives an asynchronous response containing the new path of the
    * resources cache database.
    */
@@ -385,6 +409,21 @@ public class FileSource {
    */
   @Keep
   public native void setResourceTransform(final ResourceTransformCallback callback);
+
+  /**
+   * Passes every tile blob read from an MBTiles file that begins with a prefix through a
+   * callback, and uses the blob the callback returns in its place.
+   * <p>
+   * The transform applies to every map of the process and replaces any set earlier. Blobs that
+   * do not begin with the prefix never reach the callback. The callback is held until it is
+   * replaced or removed.
+   * </p>
+   *
+   * @param prefix   the bytes a stored blob must begin with; null or empty matches every blob
+   * @param callback the callback to be invoked or null to remove the transform
+   */
+  @Keep
+  public native void setTileDataTransform(@Nullable byte[] prefix, @Nullable TileDataTransformCallback callback);
 
   @Keep
   private native void setResourceCachePath(String path, ResourcesCachePathChangeCallback callback);

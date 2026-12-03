@@ -45,6 +45,7 @@ add_library(
     ${PROJECT_SOURCE_DIR}/test/storage/local_file_source.test.cpp
     ${PROJECT_SOURCE_DIR}/test/storage/main_resource_loader.test.cpp
     ${PROJECT_SOURCE_DIR}/test/storage/mbtiles_file_source.test.cpp
+    ${PROJECT_SOURCE_DIR}/test/storage/tile_data_transform.test.cpp
     ${PROJECT_SOURCE_DIR}/test/storage/offline.test.cpp
     ${PROJECT_SOURCE_DIR}/test/storage/offline_database.test.cpp
     ${PROJECT_SOURCE_DIR}/test/storage/offline_download.test.cpp

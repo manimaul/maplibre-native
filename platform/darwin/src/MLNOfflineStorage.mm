@@ -18,6 +18,7 @@
 #include <mln/storage/file_source_manager.hpp>
 #include <mln/storage/resource_options.hpp>
 #include <mln/storage/resource_transform.hpp>
+#include <mln/storage/tile_data_transform.hpp>
 #include <mln/util/chrono.hpp>
 #include <mln/util/client_options.hpp>
 #include <mln/util/run_loop.hpp>
@@ -106,6 +107,35 @@ const MLNExceptionName MLNUnsupportedRegionTypeException = @"MLNUnsupportedRegio
   self.paused = NO;
 }
 #endif
+
+- (void)setTileDataTransform:(nullable id<MLNTileDataTransform>)transform
+                   forPrefix:(nullable NSData *)prefix {
+  MLNLogDebug(@"Setting tile data transform: %@", transform);
+  if (!transform) {
+    mln::TileDataTransform::set({}, {});
+    return;
+  }
+
+  std::string prefixBytes(static_cast<const char *>(prefix.bytes), prefix.length);
+  // The lambda holds `transform` strongly for as long as the transform is set.
+  mln::TileDataTransform::set(
+      std::move(prefixBytes), [transform](const std::string &blob) -> std::optional<std::string> {
+        // Called on the MBTiles file source's thread, which has no autorelease pool of its own.
+        @autoreleasepool {
+          @try {
+            NSData *result = [transform transformTileData:[NSData dataWithBytes:blob.data()
+                                                                         length:blob.size()]];
+            if (!result) {
+              return std::nullopt;
+            }
+            return std::string(static_cast<const char *>(result.bytes), result.length);
+          } @catch (NSException *exception) {
+            MLNLogError(@"Tile data transform raised: %@", exception);
+            return std::nullopt;
+          }
+        }
+      });
+}
 
 - (void)setDelegate:(id<MLNOfflineStorageDelegate>)newValue {
   MLNLogDebug(@"Setting delegate: %@", newValue);

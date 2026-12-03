@@ -9,6 +9,9 @@
 
 #include <jni/jni.hpp>
 
+#include <optional>
+#include <string>
+
 #include "util/tile_server_options.hpp"
 
 namespace mln {
@@ -36,6 +39,18 @@ public:
                                  const jni::Object<FileSource::ResourceTransformCallback>&,
                                  int,
                                  std::string);
+    };
+
+    struct TileDataTransformCallback {
+        static constexpr auto Name() {
+            return "org/maplibre/android/storage/"
+                   "FileSource$TileDataTransformCallback";
+        }
+
+        /// The blob the Java callback returns for `blob`, or nothing when it returns null.
+        static std::optional<std::string> onTileData(jni::JNIEnv&,
+                                                     const jni::Object<FileSource::TileDataTransformCallback>&,
+                                                     const std::string& blob);
     };
 
     struct ResourcesCachePathChangeCallback {
@@ -68,6 +83,10 @@ public:
     void setAPIBaseUrl(jni::JNIEnv&, const jni::String&);
 
     void setResourceTransform(jni::JNIEnv&, const jni::Object<FileSource::ResourceTransformCallback>&);
+
+    void setTileDataTransform(jni::JNIEnv&,
+                              const jni::Array<jni::jbyte>& prefix,
+                              const jni::Object<FileSource::TileDataTransformCallback>&);
 
     void setResourceCachePath(jni::JNIEnv&,
                               const jni::String&,

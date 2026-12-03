@@ -8,6 +8,7 @@
 #include <mln/storage/file_source_manager.hpp>
 #include <mln/storage/resource_options.hpp>
 #include <mln/storage/resource_transform.hpp>
+#include <mln/storage/tile_data_transform.hpp>
 #include <mln/util/client_options.hpp>
 #include <mln/util/logging.hpp>
 
@@ -135,6 +136,33 @@ void FileSource::setResourceTransform(jni::JNIEnv& env,
     }
 }
 
+void FileSource::setTileDataTransform(jni::JNIEnv& env,
+                                      const jni::Array<jni::jbyte>& prefix,
+                                      const jni::Object<FileSource::TileDataTransformCallback>& transformCallback) {
+    if (!transformCallback) {
+        mln::TileDataTransform::set({}, {});
+        return;
+    }
+
+    // The callback object is held as a global reference for as long as the transform is set. It
+    // is a shared_ptr because std::function requires its captures to be copyable.
+    auto global = jni::NewGlobal<jni::EnvAttachingDeleter>(env, transformCallback);
+    auto transform = [callback = std::make_shared<decltype(global)>(std::move(global))](
+                         const std::string& blob) -> std::optional<std::string> {
+        // Called on the MBTiles file source's thread, which is attached for its lifetime.
+        android::UniqueEnv _env = android::AttachEnv();
+        try {
+            return FileSource::TileDataTransformCallback::onTileData(*_env, *callback, blob);
+        } catch (const jni::PendingJavaException&) {
+            // A Java exception left pending would abort the thread's next JNI call.
+            _env->ExceptionDescribe();
+            _env->ExceptionClear();
+            return std::nullopt;
+        }
+    };
+    mln::TileDataTransform::set(prefix ? jni::Make<std::string>(env, prefix) : std::string(), std::move(transform));
+}
+
 void FileSource::setResourceCachePath(jni::JNIEnv& env,
                                       const jni::String& path,
                                       const jni::Object<FileSource::ResourcesCachePathChangeCallback>& _callback) {
@@ -244,6 +272,7 @@ void FileSource::registerNative(jni::JNIEnv& env) {
     // first time on a background thread, Android's class loader heuristics will fail.
     // https://developer.android.com/training/articles/perf-jni#faq_FindClass
     jni::Class<ResourceTransformCallback>::Singleton(env);
+    jni::Class<TileDataTransformCallback>::Singleton(env);
     jni::Class<ResourcesCachePathChangeCallback>::Singleton(env);
 
     static auto& javaClass = jni::Class<FileSource>::Singleton(env);
@@ -264,6 +293,7 @@ void FileSource::registerNative(jni::JNIEnv& env) {
         METHOD(&FileSource::setAPIBaseUrl, "setApiBaseUrl"),
         METHOD(&FileSource::getAPIBaseUrl, "getApiBaseUrl"),
         METHOD(&FileSource::setResourceTransform, "setResourceTransform"),
+        METHOD(&FileSource::setTileDataTransform, "setTileDataTransform"),
         METHOD(&FileSource::setResourceCachePath, "setResourceCachePath"),
         METHOD(&FileSource::resume, "activate"),
         METHOD(&FileSource::pause, "deactivate"),
@@ -278,6 +308,20 @@ std::string FileSource::ResourceTransformCallback::onURL(
     static auto method = javaClass.GetMethod<jni::String(jni::jint, jni::String)>(env, "onURL");
 
     return jni::Make<std::string>(env, callback.Call(env, method, kind, jni::Make<jni::String>(env, url_)));
+}
+
+// FileSource::TileDataTransformCallback //
+
+std::optional<std::string> FileSource::TileDataTransformCallback::onTileData(
+    jni::JNIEnv& env, const jni::Object<FileSource::TileDataTransformCallback>& callback, const std::string& blob) {
+    static auto& javaClass = jni::Class<FileSource::TileDataTransformCallback>::Singleton(env);
+    static auto method = javaClass.GetMethod<jni::Array<jni::jbyte>(jni::Array<jni::jbyte>)>(env, "onTileData");
+
+    const auto result = callback.Call(env, method, jni::Make<jni::Array<jni::jbyte>>(env, blob));
+    if (!result) {
+        return std::nullopt;
+    }
+    return jni::Make<std::string>(env, result);
 }
 
 } // namespace android

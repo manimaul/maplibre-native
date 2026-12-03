@@ -5,6 +5,7 @@
 ### ✨ Features and improvements
 
 - Add `Source.setOversampleMissingTiles`, which substitutes a coarser ancestor tile for tiles that are genuinely missing from a sparse tile set (such as an offline `mbtiles://` package) instead of rendering a blank tile.
+- Add `FileSource.setTileDataTransform`, which passes each tile blob read from an `mbtiles://` file that begins with a given prefix through a callback before it is decompressed, so that an application can store tiles in its own form, such as encrypted. A tile the callback does not provide is treated as missing.
 
 ### 🐞 Bug fixes
 

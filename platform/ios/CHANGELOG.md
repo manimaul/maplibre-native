@@ -5,6 +5,7 @@ MapLibre welcomes participation and contributions from everyone. Please read [`M
 ## main
 
 - Add `MLNTileSource.oversampleMissingTiles`, which substitutes a coarser ancestor tile for tiles that are genuinely missing from a sparse tile set (such as an offline `mbtiles://` package) instead of rendering a blank tile.
+- Add `-[MLNOfflineStorage setTileDataTransform:forPrefix:]` and the `MLNTileDataTransform` protocol, which pass each tile blob read from an `mbtiles://` file that begins with a given prefix through a transform before it is decompressed, so that an application can store tiles in its own form, such as encrypted. A tile the transform does not provide is treated as missing.
 
 ## 7.1.0
 

@@ -316,6 +316,7 @@ list(APPEND INCLUDE_FILES
     ${PROJECT_SOURCE_DIR}/include/mln/storage/resource_transform.hpp
     ${PROJECT_SOURCE_DIR}/include/mln/storage/resource.hpp
     ${PROJECT_SOURCE_DIR}/include/mln/storage/response.hpp
+    ${PROJECT_SOURCE_DIR}/include/mln/storage/tile_data_transform.hpp
     ${PROJECT_SOURCE_DIR}/include/mln/style/color_ramp_property_value.hpp
     ${PROJECT_SOURCE_DIR}/include/mln/style/conversion_impl.hpp
     ${PROJECT_SOURCE_DIR}/include/mln/style/conversion.hpp
@@ -704,6 +705,7 @@ list(APPEND SRC_FILES
     ${PROJECT_SOURCE_DIR}/src/mln/storage/resource_options.cpp
     ${PROJECT_SOURCE_DIR}/src/mln/storage/resource_transform.cpp
     ${PROJECT_SOURCE_DIR}/src/mln/storage/response.cpp
+    ${PROJECT_SOURCE_DIR}/src/mln/storage/tile_data_transform.cpp
     ${PROJECT_SOURCE_DIR}/src/mln/style/collection.hpp
     ${PROJECT_SOURCE_DIR}/src/mln/style/conversion/color_ramp_property_value.cpp
     ${PROJECT_SOURCE_DIR}/src/mln/style/conversion/constant.cpp
