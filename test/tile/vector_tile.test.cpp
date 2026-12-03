@@ -10,6 +10,9 @@
 #include <mln/map/transform.hpp>
 #include <mln/style/style.hpp>
 #include <mln/style/layers/symbol_layer.hpp>
+#include <mln/style/layers/circle_layer.hpp>
+#include <mln/style/layers/circle_layer_impl.hpp>
+#include <mln/style/layers/circle_layer_properties.hpp>
 #include <mln/renderer/tile_parameters.hpp>
 #include <mln/renderer/buckets/symbol_bucket.hpp>
 #include <mln/renderer/query.hpp>
@@ -43,9 +46,22 @@ TEST(VectorTile, onError) {
     EXPECT_TRUE(tile.isComplete());
 }
 
+namespace {
+
+// A geometry tile parses, and so completes, only once it has layers.
+void setOneLayer(VectorTileTest& test, VectorMVTTile& tile) {
+    style::CircleLayer layer("circle", "source");
+    Immutable<style::LayerProperties> layerProperties = makeMutable<style::CircleLayerProperties>(
+        staticImmutableCast<style::CircleLayer::Impl>(layer.baseImpl));
+    tile.setLayers({layerProperties}, test.tileParameters.globalState);
+}
+
+} // namespace
+
 TEST(VectorTile, MissingDataRendersBlankByDefault) {
     VectorTileTest test;
     VectorMVTTile tile(OverscaledTileID(0, 0, 0), "source", test.tileParameters, test.tileset);
+    setOneLayer(test, tile);
 
     // `available = false` signals a genuinely missing (not merely empty)
     // tile resource, e.g. a sparse-tileset gap.
@@ -62,6 +78,7 @@ TEST(VectorTile, MissingDataRendersBlankByDefault) {
 TEST(VectorTile, MissingDataIsUnavailableWhenOversamplingEnabled) {
     VectorTileTest test;
     VectorMVTTile tile(OverscaledTileID(0, 0, 0), "source", test.tileParameters, test.tileset);
+    setOneLayer(test, tile);
 
     tile.setUpdateParameters(
         {.minimumUpdateInterval = Duration::zero(), .isVolatile = false, .oversampleMissingTiles = true});
@@ -78,6 +95,7 @@ TEST(VectorTile, MissingDataIsUnavailableWhenOversamplingEnabled) {
 TEST(VectorTile, EmptyDataStaysRenderableWhenOversamplingEnabled) {
     VectorTileTest test;
     VectorMVTTile tile(OverscaledTileID(0, 0, 0), "source", test.tileParameters, test.tileset);
+    setOneLayer(test, tile);
 
     tile.setUpdateParameters(
         {.minimumUpdateInterval = Duration::zero(), .isVolatile = false, .oversampleMissingTiles = true});

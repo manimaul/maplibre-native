@@ -221,7 +221,10 @@ GeometryTile::~GeometryTile() {
     if (layoutResult) {
         threadPool.runOnRenderThread(
             [layoutResult_{std::move(layoutResult)}, atlasTextures_{std::move(atlasTextures)}] {
-                layoutResult_->dynamicTextureAtlas->removeUnusedDynamicTextures();
+                // A tile laid out without an atlas has none to trim, as in ~LayoutResult.
+                if (layoutResult_->dynamicTextureAtlas) {
+                    layoutResult_->dynamicTextureAtlas->removeUnusedDynamicTextures();
+                }
             });
     }
 }

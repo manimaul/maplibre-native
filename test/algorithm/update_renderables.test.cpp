@@ -1383,8 +1383,8 @@ TEST(UpdateRenderables, LoadOverscaledMaxZoomTile) {
                   GetTileDataAction{{4, 0, {2, 0, 0}}, Found},
                   RetainTileDataAction{{4, 0, {2, 0, 0}}, TileNecessity::Required},
                   GetTileDataAction{{5, 0, {2, 0, 0}}, NotFound},
-                  GetTileDataAction{{3, 0, {2, 0, 0}}, Found},
-                  RetainTileDataAction{{3, 0, {2, 0, 0}}, TileNecessity::Required},
+                  // The ascent goes straight to canonical z 2: overscaled z 3 is the same
+                  // canonical tile, so it is not visited (AscendSkipsRedundantOverscaleLevels).
                   GetTileDataAction{{2, 0, {2, 0, 0}}, Found},
                   RetainTileDataAction{{2, 0, {2, 0, 0}}, TileNecessity::Required},
                   GetTileDataAction{{1, 0, {1, 0, 0}}, Found},

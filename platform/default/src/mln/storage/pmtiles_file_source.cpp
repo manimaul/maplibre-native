@@ -101,8 +101,11 @@ public:
 
             if (std::cmp_less(resource.tileData->z, header.min_zoom) ||
                 std::cmp_greater(resource.tileData->z, header.max_zoom)) {
+                // Outside the archive's zoom range the tile is absent, as a sparse gap
+                // within it is: report "not found" for both.
                 Response response;
                 response.noContent = true;
+                response.error = std::make_unique<Response::Error>(Response::Error::Reason::NotFound);
                 ref.invoke(&FileSourceRequest::setResponse, response);
                 return;
             }

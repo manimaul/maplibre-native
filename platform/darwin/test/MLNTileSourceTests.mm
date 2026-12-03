@@ -1,6 +1,6 @@
 #import <XCTest/XCTest.h>
 
-#import <Mapbox.h>
+#import <MapLibre.h>
 #import "MLNSource_Private.h"
 
 #include <mln/style/source.hpp>
